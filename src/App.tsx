@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { fetchShows, type Show } from './api/tvmaze'
+import { useEffect, useState, type FormEvent } from 'react'
+import { fetchShows, searchShows, type Show } from './api/tvmaze'
 import { ShowCard } from './components/ShowCard'
 
 type State =
@@ -9,10 +9,17 @@ type State =
 
 function App() {
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [input, setInput] = useState('')
+  const [query, setQuery] = useState('')
+  // Bumped on every submit, so a repeated query (e.g. after an error) refetches.
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchShows(controller.signal)
+    const request = query
+      ? searchShows(query, controller.signal)
+      : fetchShows(controller.signal)
+    request
       .then((shows) => setState({ status: 'success', shows }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
@@ -20,7 +27,14 @@ function App() {
         setState({ status: 'error', message })
       })
     return () => controller.abort()
-  }, [])
+  }, [query, attempt])
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setState({ status: 'loading' })
+    setQuery(input.trim())
+    setAttempt((n) => n + 1)
+  }
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -28,6 +42,23 @@ function App() {
         <h1 className="mb-6 text-3xl font-bold text-gray-900">
           Каталог серіалів
         </h1>
+
+        <form role="search" onSubmit={handleSubmit} className="mb-6 flex gap-2">
+          <input
+            type="search"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            aria-label="Назва серіалу"
+            placeholder="Назва серіалу"
+            className="w-full max-w-md rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-600 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
+          >
+            Шукати
+          </button>
+        </form>
 
         {state.status === 'loading' && (
           <div
@@ -44,12 +75,22 @@ function App() {
             role="alert"
             className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800"
           >
-            <p className="font-semibold">Не вдалося завантажити серіали.</p>
+            <p className="font-semibold">
+              {query
+                ? 'Не вдалося виконати пошук.'
+                : 'Не вдалося завантажити серіали.'}
+            </p>
             <p className="text-sm">{state.message}</p>
           </div>
         )}
 
-        {state.status === 'success' && (
+        {state.status === 'success' && state.shows.length === 0 && query && (
+          <p role="status" className="py-16 text-center text-gray-600">
+            За запитом «{query}» нічого не знайдено.
+          </p>
+        )}
+
+        {state.status === 'success' && state.shows.length > 0 && (
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {state.shows.map((show) => (
               <ShowCard key={show.id} show={show} />
