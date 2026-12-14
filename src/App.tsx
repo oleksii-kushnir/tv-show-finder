@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { fetchShows, searchShows, type Show } from './api/tvmaze'
 import { ShowCard } from './components/ShowCard'
+import { ShowModal } from './components/ShowModal'
 import { ThemeToggle } from './components/ThemeToggle'
 
 type State =
@@ -14,6 +15,7 @@ function App() {
   const [query, setQuery] = useState('')
   // Bumped on every submit, so a repeated query (e.g. after an error) refetches.
   const [attempt, setAttempt] = useState(0)
+  const [selectedShow, setSelectedShow] = useState<Show | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -97,7 +99,7 @@ function App() {
         {state.status === 'success' && state.shows.length > 0 && (
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {state.shows.map((show) => (
-              <ShowCard key={show.id} show={show} />
+              <ShowCard key={show.id} show={show} onSelect={setSelectedShow} />
             ))}
           </ul>
         )}
@@ -112,6 +114,14 @@ function App() {
           TVmaze
         </a>
       </footer>
+
+      {selectedShow && (
+        <ShowModal
+          key={selectedShow.id}
+          show={selectedShow}
+          onClose={() => setSelectedShow(null)}
+        />
+      )}
     </div>
   )
 }
