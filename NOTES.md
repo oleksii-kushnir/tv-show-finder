@@ -1,5 +1,7 @@
 # Notes
 
+GitHub Pages: https://oleksii-kushnir.github.io/tv-show-finder/
+
 ## Feature 1
 
 ### Prompt
